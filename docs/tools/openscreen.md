@@ -14,4 +14,6 @@ Official distributions and the headless help command are supported from version 
 
 Linux extracts the AppImage into the managed store and launches its `AppRun`, so launching does not require a FUSE mount. Extraction failures stop installation.
 
+Linux extracts the AppImage into the managed store and launches its `AppRun`, so launching does not require a FUSE mount. Extraction failures stop installation.
+
 The host retains its upstream license. Installing the application does not install or connect a DCC-MCP adapter. Resolve the executable with `vx where openscreen` and follow the adapter installation contract.
