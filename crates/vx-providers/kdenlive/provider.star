@@ -18,7 +18,7 @@ runtimes = [runtime_def("kdenlive", test_commands = [
     "C:/Program Files/kdenlive/bin/kdenlive.exe",
     "/Applications/kdenlive.app/Contents/MacOS/kdenlive", "/usr/bin/kdenlive",
 ])]
-permissions = system_permissions(extra_hosts = ["kdenlive.org", "cdn.download.kde.org"], exec_cmds = ["brew"])
+permissions = system_permissions(extra_hosts = ["kdenlive.org", "download.kde.org"], exec_cmds = ["brew"])
 
 _ASSET_SUFFIXES = {
     "windows/x64": "_standalone.exe",
@@ -60,7 +60,7 @@ def download_url(ctx, version):
         return None
     series = ".".join(version.split(".")[:2])
     asset = "kdenlive-{}_standalone.exe".format(version) if ctx.platform.os == "windows" else "kdenlive-{}-x86_64.AppImage".format(version)
-    return "https://cdn.download.kde.org/stable/kdenlive/{}/{}/{}".format(series, ctx.platform.os, asset)
+    return "https://download.kde.org/stable/kdenlive/{}/{}/{}".format(series, ctx.platform.os, asset)
 
 def install_layout(ctx, version):
     if not _supported(ctx, version):

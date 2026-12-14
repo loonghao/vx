@@ -64,25 +64,25 @@ async fn test_kdenlive_runtime_registration(#[case] runtime: &str) {
     "windows",
     "x64",
     "26.08.1",
-    "https://cdn.download.kde.org/stable/kdenlive/26.08/windows/kdenlive-26.08.1_standalone.exe"
+    "https://download.kde.org/stable/kdenlive/26.08/windows/kdenlive-26.08.1_standalone.exe"
 )]
 #[case(
     "linux",
     "x64",
     "26.08.1",
-    "https://cdn.download.kde.org/stable/kdenlive/26.08/linux/kdenlive-26.08.1-x86_64.AppImage"
+    "https://download.kde.org/stable/kdenlive/26.08/linux/kdenlive-26.08.1-x86_64.AppImage"
 )]
 #[case(
     "windows",
     "x64",
     "26.08.2",
-    "https://cdn.download.kde.org/stable/kdenlive/26.08/windows/kdenlive-26.08.2_standalone.exe"
+    "https://download.kde.org/stable/kdenlive/26.08/windows/kdenlive-26.08.2_standalone.exe"
 )]
 #[case(
     "linux",
     "x64",
     "26.08.2",
-    "https://cdn.download.kde.org/stable/kdenlive/26.08/linux/kdenlive-26.08.2-x86_64.AppImage"
+    "https://download.kde.org/stable/kdenlive/26.08/linux/kdenlive-26.08.2-x86_64.AppImage"
 )]
 fn test_kdenlive_official_versioned_download(
     #[case] os: &str,
