@@ -20,14 +20,35 @@ fetch_versions = make_fetch_versions("godotengine", "godot-builds")
 _PLATFORMS = {
     "windows/x64": "win64.exe", "windows/x86": "win32.exe", "windows/arm64": "windows_arm64.exe",
     "linux/x64": "linux.x86_64", "linux/x86": "linux.x86_32", "linux/arm64": "linux.arm64", "linux/armv7": "linux.arm32",
-    "macos/x64": "macos.universal", "macos/arm64": "macos.universal",
+    "macos/x64": "macos.x86_64", "macos/arm64": "macos.arm64",
 }
+
+# Godot 4.8 split the single macOS universal archive into per-architecture
+# archives (macos.x86_64 / macos.arm64). Older releases still publish only
+# macos.universal, so select the asset name by version to keep both layouts
+# installable.
+def _uses_arch_macos_archives(version):
+    core = version.split("-")[0]
+    parts = core.split(".")
+    if len(parts) < 2 or not parts[0].isdigit() or not parts[1].isdigit():
+        return False
+    major = int(parts[0])
+    minor = int(parts[1])
+    return major > 4 or (major == 4 and minor >= 8)
+
+def _platform(ctx, version):
+    key = ctx.platform.os + "/" + ctx.platform.arch
+    if ctx.platform.os == "macos":
+        if _uses_arch_macos_archives(version):
+            return "macos.arm64" if ctx.platform.arch == "arm64" else "macos.x86_64"
+        return "macos.universal"
+    return _PLATFORMS.get(key)
 
 def _tag(version):
     return version if version.endswith("-stable") else version + "-stable"
 
 def _executable(ctx, version):
-    platform = _PLATFORMS.get(ctx.platform.os + "/" + ctx.platform.arch)
+    platform = _platform(ctx, version)
     if platform == None:
         return None
     if ctx.platform.os == "macos":
@@ -36,7 +57,7 @@ def _executable(ctx, version):
     return base
 
 def download_url(ctx, version):
-    platform = _PLATFORMS.get(ctx.platform.os + "/" + ctx.platform.arch)
+    platform = _platform(ctx, version)
     if platform == None:
         return None
     tag = _tag(version)

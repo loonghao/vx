@@ -133,6 +133,20 @@ async fn test_godot_managed_cache_requires_the_complete_pair_and_executes_the_ed
 )]
 #[case(
     "godot",
+    "macos",
+    "arm64",
+    "4.8",
+    "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_macos.arm64.zip"
+)]
+#[case(
+    "godot",
+    "macos",
+    "x64",
+    "4.8-stable",
+    "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_macos.x86_64.zip"
+)]
+#[case(
+    "godot",
     "linux",
     "armv7",
     "4.7.2",
