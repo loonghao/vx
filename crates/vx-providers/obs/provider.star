@@ -1,4 +1,6 @@
 # Official Windows portable ZIPs; macOS/Linux use their system packages.
+load("@vx//stdlib:rez.star", "rez_bundle_source")
+
 load("@vx//stdlib:provider.star", "runtime_def", "github_permissions", "pkg_strategy", "apt_install", "system_install_strategies")
 load("@vx//stdlib:github.star", "make_fetch_versions", "github_asset_url")
 load("@vx//stdlib:env.star", "env_prepend")
@@ -20,8 +22,15 @@ fetch_versions = make_fetch_versions("obsproject", "obs-studio")
 def download_url(ctx, version):
     if ctx.platform.os != "windows" or ctx.platform.arch not in ["x64", "arm64"]:
         return None
-    # Native Windows ARM64 archives first shipped in OBS 32.
-    if ctx.platform.arch == "arm64" and int(version.split(".")[0]) < 32:
+    # Architecture-suffixed Windows archives first shipped in OBS 31.1.0; older
+    # releases only publish an unsuffixed "-Windows.zip", which this provider
+    # does not install. Pre-release tags are refused as a whole because their
+    # asset sets vary per tag (31.1.0-beta1 ships no x64 archive).
+    parts = version.split("-")[0].split(".")
+    if "-" in version or len(parts) < 2 or not parts[0].isdigit() or not parts[1].isdigit():
+        return None
+    major, minor = int(parts[0]), int(parts[1])
+    if major < 31 or (major == 31 and minor < 1):
         return None
     asset = "OBS-Studio-{}-Windows-{}.zip".format(version, ctx.platform.arch)
     return github_asset_url("obsproject", "obs-studio", version, asset)
@@ -55,3 +64,17 @@ def environment(ctx, _version):
     if ctx.platform.os == "windows":
         return [env_prepend("PATH", ctx.install_dir + "/bin/64bit")]
     return []
+
+# OBS is distributed as portable archives / system packages, not as a published
+# Rez package. Keep the descriptor declared but inactive so the runtime bridge
+# continues to use the ordinary install pipeline.
+_REZ_SDK = rez_bundle_source(
+    "vx-org",
+    "vx-rez-packages",
+    "obs",
+    published = False,
+)
+rez_fetch_versions = _REZ_SDK["fetch_versions"]
+rez_download_url = _REZ_SDK["download_url"]
+rez_install_layout = _REZ_SDK["install_layout"]
+rez_bundle = _REZ_SDK["rez_bundle"]
