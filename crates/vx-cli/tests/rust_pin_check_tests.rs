@@ -513,12 +513,24 @@ fn installed_version_prefers_resolved_rust_toolchain_without_detection() {
     );
 }
 
-/// Without a resolved toolchain, Rust keeps the detected or configured value.
+/// Without a resolved toolchain, Rust reports no installed version rather than
+/// the declared pin. A store directory carrying the pin as its name is not a
+/// version report, so `detected` here may be the very `required` value the
+/// invariant forbids reporting as `installed`.
 #[test]
-fn installed_version_falls_back_to_detection_without_toolchain() {
+fn installed_version_never_reports_pin_as_installed_without_toolchain() {
     assert_eq!(
         vx_cli::commands::check::installed_version_for("rust", Some("1.0.0".to_string()), None),
-        Some("1.0.0".to_string())
+        None
+    );
+    assert_eq!(
+        vx_cli::commands::check::installed_version_for("rust", None, None),
+        None
+    );
+    // The same rule holds for every Rust runtime alias.
+    assert_eq!(
+        vx_cli::commands::check::installed_version_for("cargo", Some("1.0.0".to_string()), None),
+        None
     );
 }
 
