@@ -6,6 +6,37 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [0.9.40](https://github.com/vx-org/vx/compare/v0.9.39...v0.9.40) (2026-12-17)
+
+
+### Features
+
+* add kdenlive Provider ([a2a33ff](https://github.com/vx-org/vx/commit/a2a33ffaaf272ea507d45fe3d0da8b150d304422))
+* add obs Provider ([b7aa551](https://github.com/vx-org/vx/commit/b7aa551e197d68e2f58780d84ee27ac474a27a9e))
+* rebase kdenlive provider branch onto main with Linux CI Node fix ([56bd2c6](https://github.com/vx-org/vx/commit/56bd2c6bd04c9026526dc5b37b8a6b8e275aa02d))
+* validate trusted pull request deliveries ([#1238](https://github.com/vx-org/vx/issues/1238)) ([34dbb21](https://github.com/vx-org/vx/commit/34dbb21dea07ae7efa687aea57f2202812484010))
+
+
+### Bug Fixes
+
+* **ci:** resolve stacked base conflicts and re-trigger kdenlive provider CI ([548086e](https://github.com/vx-org/vx/commit/548086ec44a0d591249f6e2a5ad1d1173e842acd))
+* **deps:** update auditable lockfile and record advisory exceptions ([3a1cf19](https://github.com/vx-org/vx/commit/3a1cf1939c02fff07e77d171fb315b6ae63163cc))
+* **kdenlive:** use the published KDE download host ([6fe4476](https://github.com/vx-org/vx/commit/6fe447619cd007e09becfabeb4b7d39bc89aa131))
+* preserve verified Python 3.7 workflows ([1b1664a](https://github.com/vx-org/vx/commit/1b1664a0768ee976c3722b0f0e012a17c3a10735))
+* **providers:** declare Rez bundles and bump serde for CI ([cbeb47a](https://github.com/vx-org/vx/commit/cbeb47a3a97e4cbade5bbb1ed0b462fa8b1b197e))
+* **providers:** declare Rez bundles and bump serde for CI ([03b3acf](https://github.com/vx-org/vx/commit/03b3acf24511c293433b3d69db3a4057eb255f9c))
+* **providers:** restore buildcache and godot downloads after upstream moves ([b474eb6](https://github.com/vx-org/vx/commit/b474eb6d0cbd3b0ac99cfddfcebccfd47e686907))
+* **provider:** support FreeCAD calendar release assets ([472812f](https://github.com/vx-org/vx/commit/472812f17f94e55a6525c609bbfcdb12d0f88c6f))
+* **python:** restore Rez activation and reject musl for 3.7.9 ([3455bf6](https://github.com/vx-org/vx/commit/3455bf6c9f9223280346f08ba0ac8d6a2f4234a8))
+* **python:** separate portable and Rez activation on 3.7.9 ([eecf46d](https://github.com/vx-org/vx/commit/eecf46df2a57cd3470f613673b516d555a9534e0))
+* **runtime:** abort portable reinstall when Rez payload staging fails ([182b1c8](https://github.com/vx-org/vx/commit/182b1c8b3cfdb1d25f696d8ca2e06934a6ef48ea))
+* **runtime:** harden staged install recovery and atomic commit ([cd93a92](https://github.com/vx-org/vx/commit/cd93a92c3e0c18cddee205ed1053146d3a82aab2))
+* **runtime:** make portable reinstall transactional around Rez payloads ([f6c0934](https://github.com/vx-org/vx/commit/f6c0934a55e16a7c3a2fff93e94979e81e705a98))
+* **rust:** report the real toolchain as installed, not the declared pin ([a99311b](https://github.com/vx-org/vx/commit/a99311ba4a42d88f596d1a34136207866615b0f7))
+* **rust:** stream the 7z SFX payload instead of copying it to a temp file ([f0e60c9](https://github.com/vx-org/vx/commit/f0e60c919058c542c485f30a52c8acf811e7c491))
+* verify legacy Python distributions and build workflows ([103f168](https://github.com/vx-org/vx/commit/103f168264f771339a2feb4c2cbe30abe34e76b9))
+* verify setup action version ([#1239](https://github.com/vx-org/vx/issues/1239)) ([9c10e2a](https://github.com/vx-org/vx/commit/9c10e2acae37933ab351e71b11999ac1fa5457ab))
+
 ## [0.9.39](https://github.com/vx-org/vx/compare/v0.9.38...v0.9.39) (2026-12-02)
 
 

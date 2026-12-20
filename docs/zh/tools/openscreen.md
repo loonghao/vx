@@ -14,6 +14,4 @@ vx openscreen --help
 
 Linux 将 AppImage 提取到托管目录，再通过 `AppRun` 启动，无需挂载 FUSE；提取失败时安装会报错停止。
 
-Linux 将 AppImage 提取到托管目录，再通过 `AppRun` 启动，无需挂载 FUSE；提取失败时安装会报错停止。
-
 应用保留其上游许可证。安装应用后，需要单独安装并连接 DCC-MCP 适配器。使用 `vx where openscreen` 获取可执行文件路径，再遵循适配器的安装契约。

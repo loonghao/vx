@@ -189,11 +189,20 @@ pub async fn handle(
         let (status_type, installed_version) = match status {
             ToolStatus::Installed => {
                 // Extract version from path if possible
-                let ver = detected_version
+                let detected = detected_version
                     .clone()
-                    .or_else(|| path.as_ref().and_then(|p| extract_version_from_path(p)))
-                    .unwrap_or_else(|| config_version.clone());
-                let ver = installed_version_for(name, Some(ver), effective_version.as_deref());
+                    .or_else(|| path.as_ref().and_then(|p| extract_version_from_path(p)));
+
+                // Rust must report the toolchain that will actually run, never a store
+                // directory name that merely carries the declared pin. Reuse the shared
+                // rule so this arm and the system-fallback arm cannot drift apart.
+                // Non-Rust tools keep the previous fallback to the configured version.
+                let ver = if is_rust_toolchain_runtime(name) {
+                    installed_version_for(name, detected, effective_version.as_deref())
+                } else {
+                    Some(detected.unwrap_or_else(|| config_version.clone()))
+                };
+
                 (RequirementStatusType::Installed, ver)
             }
             ToolStatus::SystemFallback => {
@@ -444,11 +453,12 @@ fn render_text_output(output: &CheckOutput, detailed: bool) -> Result<()> {
 
 /// Pick the version to report as `installed` for one tool.
 ///
-/// For Rust the store path or a detected value can describe the rustup wrapper
-/// rather than the toolchain that will actually run, so the resolved toolchain
-/// wins when it is known. Without it, falling back to the declared pin reported
-/// a pin as the installed version: a repository pinned to `1.0.0` while `1.99.0`
-/// ran showed `installed = 1.0.0` and the drift was invisible.
+/// For Rust the store path or a detected value describes the rustup wrapper, not
+/// the toolchain that will actually run: `check_tool_status()` returns the
+/// declared pin as the detected version whenever the store directory exists, so
+/// falling back to `detected` would report `required` as `installed` and hide the
+/// drift. A Rust runtime therefore reports only the resolved toolchain and
+/// returns `None` when it could not be resolved — never the declared pin.
 ///
 /// Non-Rust tools keep the previous behaviour exactly.
 pub fn installed_version_for(
@@ -456,10 +466,8 @@ pub fn installed_version_for(
     detected: Option<String>,
     effective_version: Option<&str>,
 ) -> Option<String> {
-    if is_rust_toolchain_runtime(name)
-        && let Some(actual) = effective_version
-    {
-        return Some(actual.to_string());
+    if is_rust_toolchain_runtime(name) {
+        return effective_version.map(str::to_string);
     }
     detected
 }
