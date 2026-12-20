@@ -280,7 +280,7 @@ pub type DownloadUrlFn = Arc<
         + Sync,
 >;
 
-/// Complete provider download information used by the install path.
+/// Complete provider download information, including integrity metadata.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DownloadDescriptor {
     pub url: String,
@@ -389,6 +389,9 @@ pub struct RezBundleRequest {
     /// published Rez bundle use this to keep ordinary portable installs from
     /// being blocked by a Rez solve against a directory that has no packages.
     pub required_package_path: Option<PathBuf>,
+    /// Integrity metadata that must match the completed install receipt before activation.
+    pub checksum_url: Option<String>,
+    pub index_url: Option<String>,
 }
 
 impl RezBundleRequest {
@@ -419,6 +422,8 @@ impl RezBundleRequest {
             architecture: architecture.into(),
             program: program.into(),
             required_package_path: None,
+            checksum_url: None,
+            index_url: None,
         }
     }
 
@@ -426,6 +431,16 @@ impl RezBundleRequest {
     /// before this bundle is activated.
     pub fn with_required_package_path(mut self, path: impl Into<PathBuf>) -> Self {
         self.required_package_path = Some(path.into());
+        self
+    }
+
+    pub fn with_integrity_urls(
+        mut self,
+        checksum_url: Option<String>,
+        index_url: Option<String>,
+    ) -> Self {
+        self.checksum_url = checksum_url;
+        self.index_url = index_url;
         self
     }
 }
@@ -517,6 +532,7 @@ pub struct ManifestDrivenRuntime {
     pub fetch_versions_fn: Option<FetchVersionsFn>,
     /// Optional Starlark-driven `download_url` implementation.
     pub download_url_fn: Option<DownloadUrlFn>,
+    /// Optional provider download descriptor, preserving checksum metadata.
     pub download_descriptor_fn: Option<DownloadDescriptorFn>,
     /// Optional Starlark-driven `install_layout` implementation.
     pub install_layout_fn: Option<InstallLayoutFn>,
@@ -844,7 +860,7 @@ impl ManifestDrivenRuntime {
         version: &str,
         platform: &Platform,
     ) -> Result<Option<DownloadDescriptor>> {
-        if let Some(ref f) = self.download_descriptor_fn {
+        if let Some(f) = &self.download_descriptor_fn {
             return f(version.to_string(), platform.clone()).await;
         }
         Ok(self
@@ -1330,6 +1346,38 @@ impl Runtime for ManifestDrivenRuntime {
                         .version_store_dir(self.store_name(), version)
                         .join(&request.repository)
                 };
+                if request.checksum_url.is_some() || request.index_url.is_some() {
+                    let receipt_path = repository.join(".vx-artifact.json");
+                    let receipt = std::fs::read_to_string(&receipt_path).map_err(|error| {
+                        anyhow::anyhow!(
+                            "verified artifact receipt is required before Rez activation at {}: {error}",
+                            receipt_path.display()
+                        )
+                    })?;
+                    let receipt: serde_json::Value =
+                        serde_json::from_str(&receipt).map_err(|error| {
+                            anyhow::anyhow!(
+                                "invalid verified artifact receipt at {}: {error}",
+                                receipt_path.display()
+                            )
+                        })?;
+                    let valid = receipt.get("schema_version").and_then(|v| v.as_u64()) == Some(1)
+                        && receipt
+                            .get("sha256")
+                            .and_then(|v| v.as_str())
+                            .is_some_and(|v| {
+                                v.len() == 64 && v.chars().all(|c| c.is_ascii_hexdigit())
+                            })
+                        && request.checksum_url.as_deref()
+                            == receipt.get("checksum_url").and_then(|v| v.as_str())
+                        && request.index_url.as_deref()
+                            == receipt.get("index_url").and_then(|v| v.as_str());
+                    if !valid {
+                        return Err(anyhow::anyhow!(
+                            "verified artifact receipt does not match the Rez asset integrity contract"
+                        ));
+                    }
+                }
                 // A provider may publish a Rez bundle while also installing a
                 // portable payload into the same store directory (Python 3.7.9
                 // is one such case). Only attempt activation when the bundle's

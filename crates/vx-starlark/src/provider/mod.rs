@@ -413,6 +413,16 @@ impl StarlarkProvider {
         {
             request = request.with_required_package_path(marker);
         }
+        request = request.with_integrity_urls(
+            asset
+                .get("checksum_url")
+                .and_then(|value| value.as_str())
+                .map(str::to_string),
+            asset
+                .get("index_url")
+                .and_then(|value| value.as_str())
+                .map(str::to_string),
+        );
         Ok(Some(request))
     }
 

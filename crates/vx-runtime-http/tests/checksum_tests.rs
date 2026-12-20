@@ -10,7 +10,7 @@ use vx_runtime_http::RealInstaller;
 fn archive_bytes() -> Vec<u8> {
     let mut output = Cursor::new(Vec::new());
     let mut zip = zip::ZipWriter::new(&mut output);
-    zip.start_file("rez/bin/rez", zip::write::SimpleFileOptions::default())
+    zip.start_file("bin/rez", zip::write::SimpleFileOptions::default())
         .unwrap();
     zip.write_all(b"rez").unwrap();
     zip.finish().unwrap();
@@ -23,13 +23,13 @@ fn serve(archive: Vec<u8>, checksum: String) -> String {
     thread::spawn(move || {
         for _ in 0..2 {
             let (mut stream, _) = listener.accept().unwrap();
-            let mut request = [0u8; 1024];
+            let mut request = [0u8; 2048];
             let size = stream.read(&mut request).unwrap();
             let request = String::from_utf8_lossy(&request[..size]);
             let body = if request.contains("/artifact.sha256") {
-                checksum.as_bytes()
+                checksum.as_bytes().to_vec()
             } else {
-                &archive
+                archive.clone()
             };
             write!(
                 stream,
@@ -37,7 +37,7 @@ fn serve(archive: Vec<u8>, checksum: String) -> String {
                 body.len()
             )
             .unwrap();
-            stream.write_all(body).unwrap();
+            stream.write_all(&body).unwrap();
         }
     });
     address
@@ -45,7 +45,7 @@ fn serve(archive: Vec<u8>, checksum: String) -> String {
 
 async fn install_with_checksum(expected: String) -> Result<(bool, bool)> {
     let archive = archive_bytes();
-    let base = serve(archive.clone(), expected);
+    let base = serve(archive.clone(), format!("{}  artifact.zip\n", expected));
     let temp = tempfile::tempdir()?;
     let destination = temp.path().join("rez");
     let mut metadata = std::collections::HashMap::new();
@@ -57,7 +57,7 @@ async fn install_with_checksum(expected: String) -> Result<(bool, bool)> {
     let result = installer
         .download_with_layout(&format!("{base}/artifact.zip"), &destination, &metadata)
         .await;
-    Ok((result.is_ok(), destination.join("rez/bin/rez").exists()))
+    Ok((result.is_ok(), destination.join("bin/rez").exists()))
 }
 
 #[tokio::test]

@@ -5851,6 +5851,7 @@ dependencies = [
  "bzip2",
  "flate2",
  "futures-util",
+ "hex",
  "indicatif",
  "regex",
  "reqwest",
