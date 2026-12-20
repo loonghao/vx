@@ -6,15 +6,15 @@
 
 *Built for the AI-native era: Unix Philosophy meets Scriptability*
 
-[中文文档](README_zh.md) | [Documentation](https://docs.rs/vx) | [Quick Start](#quick-start) | [Examples](#real-world-examples)
+[中文文档](README_zh.md) | [Documentation](https://vx-org.github.io/vx/) | [Quick Start](#quick-start) | [Examples](#real-world-examples) | [llms.txt](https://vx-org.github.io/vx/llms.txt)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Rust](https://img.shields.io/badge/rust-1.95.0+-blue.svg)](https://www.rust-lang.org)
-[![Test](https://github.com/loonghao/vx/workflows/Test/badge.svg)](https://github.com/loonghao/vx/actions)
-[![Release](https://github.com/loonghao/vx/workflows/Release/badge.svg)](https://github.com/loonghao/vx/actions)
-[![codecov](https://codecov.io/gh/loonghao/vx/branch/main/graph/badge.svg)](https://codecov.io/gh/loonghao/vx)
-[![GitHub release](https://img.shields.io/github/release/loonghao/vx.svg)](https://github.com/loonghao/vx/releases)
-[![GitHub downloads](https://img.shields.io/github/downloads/loonghao/vx/total.svg)](https://github.com/loonghao/vx/releases)
+[![CI](https://github.com/vx-org/vx/actions/workflows/ci.yml/badge.svg)](https://github.com/vx-org/vx/actions/workflows/ci.yml)
+[![Release](https://github.com/vx-org/vx/actions/workflows/release.yml/badge.svg)](https://github.com/vx-org/vx/actions/workflows/release.yml)
+[![codecov](https://codecov.io/gh/vx-org/vx/branch/main/graph/badge.svg)](https://codecov.io/gh/vx-org/vx)
+[![GitHub release](https://img.shields.io/github/release/vx-org/vx.svg)](https://github.com/vx-org/vx/releases)
+[![GitHub downloads](https://img.shields.io/github/downloads/vx-org/vx/total.svg)](https://github.com/vx-org/vx/releases)
 
 </div>
 
@@ -87,30 +87,30 @@ vx go run main.go               # Auto-installs Go if needed
 **Linux/macOS:**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/loonghao/vx/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/vx-org/vx/main/install.sh | bash
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-powershell -c "irm https://raw.githubusercontent.com/loonghao/vx/main/install.ps1 | iex"
+powershell -c "irm https://raw.githubusercontent.com/vx-org/vx/main/install.ps1 | iex"
 ```
 
 ### Stable Installation in Rate-Limited Networks
 
 ```bash
 # 1) Pin a stable installer version (recommended for CI and enterprise networks)
-VX_VERSION="0.9.6" curl -fsSL https://raw.githubusercontent.com/loonghao/vx/main/install.sh | bash
+VX_VERSION="0.9.40" curl -fsSL https://raw.githubusercontent.com/vx-org/vx/main/install.sh | bash
 
 # 2) Configure multi-source release mirrors (comma separated)
-VX_RELEASE_BASE_URLS="https://mirror.example.com/vx/releases,https://github.com/loonghao/vx/releases" \
-  curl -fsSL https://raw.githubusercontent.com/loonghao/vx/main/install.sh | bash
+VX_RELEASE_BASE_URLS="https://mirror.example.com/vx/releases,https://github.com/vx-org/vx/releases" \
+  curl -fsSL https://raw.githubusercontent.com/vx-org/vx/main/install.sh | bash
 ```
 
 ```powershell
 # Windows mirror fallback (comma/semicolon separated)
-$env:VX_RELEASE_BASE_URLS="https://mirror.example.com/vx/releases,https://github.com/loonghao/vx/releases"
-powershell -c "irm https://raw.githubusercontent.com/loonghao/vx/main/install.ps1 | iex"
+$env:VX_RELEASE_BASE_URLS="https://mirror.example.com/vx/releases,https://github.com/vx-org/vx/releases"
+powershell -c "irm https://raw.githubusercontent.com/vx-org/vx/main/install.ps1 | iex"
 ```
 
 > The installer will try all configured release base URLs automatically, then fallback across different asset naming patterns.
@@ -423,9 +423,9 @@ vx cargo run
 
 ---
 
-## Supported Tools (142 providers)
+## Supported Tools (166 providers)
 
-vx manages 142 tools via Starlark DSL providers. Below are some highlights:
+vx manages 166 tools via Starlark DSL providers. Below are some highlights:
 
 ### Language Runtimes
 
@@ -509,7 +509,7 @@ vx manages 142 tools via Starlark DSL providers. Below are some highlights:
 | **Ollama** | `ollama` | Run LLMs locally |
 | **mcpcall** | `mcpcall` | MCP client for CI/smoke tests |
 
-> Run `vx list` to see all 142 supported tools, or `vx search <query>` to find a specific tool.
+> Run `vx list` to see all 166 supported tools, or `vx search <query>` to find a specific tool.
 
 ---
 
@@ -586,7 +586,7 @@ brew tap loonghao/vx && brew install vx
 yay -S vx-bin
 
 # Cargo
-cargo install --git https://github.com/loonghao/vx
+cargo install --git https://github.com/vx-org/vx
 ```
 
 ### GitHub Actions
@@ -594,7 +594,7 @@ cargo install --git https://github.com/loonghao/vx
 Use vx in your CI/CD workflows:
 
 ```yaml
-- uses: loonghao/vx@main
+- uses: vx-org/vx@main
   with:
     github-token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -603,9 +603,17 @@ Use vx in your CI/CD workflows:
 - run: vx npm test
 ```
 
-> **Note**: Use `@main` for latest, or pin to a specific release tag (e.g., `@vx-v0.9.13`). Check [releases](https://github.com/loonghao/vx/releases) for the latest version.
+> **Note**: Use `@main` for latest, or pin to a specific release tag (e.g., `@vx-v0.9.40`). Check [releases](https://github.com/vx-org/vx/releases) for the latest version.
 
 See [GitHub Action Guide](docs/guides/github-action.md) for full documentation.
+
+---
+
+## For AI Agents & Ecosystem
+
+- **Machine-readable documentation**: [`llms.txt`](https://vx-org.github.io/vx/llms.txt) · [`llms-full.txt`](https://vx-org.github.io/vx/llms-full.txt) · [`AGENTS.md`](AGENTS.md)
+- **Bundled Agent Skills**: [`skills/`](skills/README.md) (`vx-usage`, `vx-commands`, `vx-project`, `vx-best-practices`, `vx-troubleshooting`, `vx-repo-contract`)
+- **VX Organization Ecosystem**: [`vx-org`](https://github.com/vx-org) · [`rez-next`](https://github.com/vx-org/rez-next) · [`vx-rez-adapter`](https://github.com/vx-org/vx-rez-adapter) · [`vx-rez-packages`](https://github.com/vx-org/vx-rez-packages) · [`mirrors`](https://github.com/vx-org/mirrors)
 
 ---
 
@@ -613,8 +621,8 @@ See [GitHub Action Guide](docs/guides/github-action.md) for full documentation.
 
 We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
-1. **Report Issues**: [Open an issue](https://github.com/loonghao/vx/issues)
-2. **Feature Requests**: [Start a discussion](https://github.com/loonghao/vx/discussions)
+1. **Report Issues**: [Open an issue](https://github.com/vx-org/vx/issues)
+2. **Feature Requests**: [Start a discussion](https://github.com/vx-org/vx/discussions)
 3. **Code Contributions**: Submit pull requests
 
 ---
@@ -625,7 +633,7 @@ MIT License - see [LICENSE](LICENSE) for details.
 
 ## Support
 
-- **Documentation**: [GitHub Wiki](https://github.com/loonghao/vx/wiki)
-- **Discussions**: [GitHub Discussions](https://github.com/loonghao/vx/discussions)
-- **Issues**: [Bug Reports](https://github.com/loonghao/vx/issues)
+- **Documentation**: [vx-org.github.io/vx](https://vx-org.github.io/vx/) ([llms.txt](https://vx-org.github.io/vx/llms.txt))
+- **Discussions**: [GitHub Discussions](https://github.com/vx-org/vx/discussions)
+- **Issues**: [Bug Reports](https://github.com/vx-org/vx/issues)
 - **Contact**: <hal.long@outlook.com>

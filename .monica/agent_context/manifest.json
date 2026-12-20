@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "provider": "codex",
+  "agent": {
+    "id": "a7020420-eb91-4f40-baaa-d47697db6091",
+    "name": "研发工程"
+  },
+  "workspace": {
+    "agent_workspace": "P:/monica/agents/a-a7020420eb91",
+    "issue_workspace": "P:/monica/issues/i-01a291e88833",
+    "memory_file": "P:/monica/agents/a-a7020420eb91/config/task-context/t-01a291e8883a/pinned-memory.md",
+    "config_dir": "P:/monica/agents/a-a7020420eb91/config",
+    "cache_dir": "P:/monica/agents/a-a7020420eb91/cache",
+    "skills_dir": "P:/monica/agents/a-a7020420eb91/skills",
+    "mcp_dir": "P:/monica/agents/a-a7020420eb91/mcp",
+    "project_link": "P:/monica/agents/a-a7020420eb91/projects/p-d52ac76f9e92",
+    "task_workdir": "P:/monica/issues/i-01a291e88833/agents/a-a7020420eb91/workdir"
+  },
+  "files": {
+    "issue_context": ".monica/agent_context/issue_context.md",
+    "runtime_config": "AGENTS.md",
+    "project_resources": ".monica/project/resources.json",
+    "skills_dir": "$CODEX_HOME/skills"
+  },
+  "capabilities": {
+    "memory": {
+      "enabled": true,
+      "path": "P:/monica/agents/a-a7020420eb91/config/task-context/t-01a291e8883a/pinned-memory.md"
+    },
+    "config": {
+      "path": "P:/monica/agents/a-a7020420eb91/config"
+    },
+    "cache": {
+      "path": "P:/monica/agents/a-a7020420eb91/cache"
+    },
+    "workspace": {
+      "config_dir": "P:/monica/agents/a-a7020420eb91/config",
+      "skills_dir": "P:/monica/agents/a-a7020420eb91/skills",
+      "mcp_dir": "P:/monica/agents/a-a7020420eb91/mcp"
+    },
+    "skills": [
+      {
+        "name": "C++",
+        "description": "Implement or review C++ ownership, resource lifetimes, undefined behavior, and native performance issues."
+      },
+      {
+        "name": "CI-CD",
+        "description": "Create or repair the repository's build, test, and deployment pipelines; use its existing CI provider and release policy."
+      },
+      {
+        "name": "DCC-CUA",
+        "description": "Project UI control with a fail-closed provider boundary"
+      },
+      {
+        "name": "Github",
+        "description": "Read or update GitHub issues, pull requests, and Actions through gh within the current task's authorization."
+      },
+      {
+        "name": "Python Coding Guidelines",
+        "description": "Implement or review Python code for clear contracts, typing, error handling, and repository conventions."
+      },
+      {
+        "name": "Rust",
+        "description": "Implement or review Rust ownership, error handling, concurrency, and crate APIs using existing project conventions."
+      },
+      {
+        "name": "Tdd",
+        "description": "Use red-green-refactor for requested TDD or behavior changes needing regression coverage; inspect the contract before writing tests."
+      },
+      {
+        "name": "Testing Patterns",
+        "description": "Choose meaningful unit or integration tests for changed behavior, boundaries, and failure cases."
+      },
+      {
+        "name": "TypeScript",
+        "description": "Implement or review TypeScript types, module contracts, and runtime validation in the existing codebase."
+      },
+      {
+        "name": "dcc-mcp-creator",
+        "description": "Build or update a DCC-MCP adapter's server, tool contracts, packaging, and release validation."
+      },
+      {
+        "name": "dcc-mcp-local-test",
+        "description": "Validate DCC-MCP adapters, local registrations, and tool contracts against an identified host and package version; includes release user-state regression checklist."
+      },
+      {
+        "name": "dcc-mcp-skill-developer",
+        "description": "Create or update DCC-MCP Skill packages, supporting files, host compatibility, and marketplace validation."
+      },
+      {
+        "name": "lightbox-dcc-mcp",
+        "description": "在 Lightbox 中接入或排查 DCC-MCP adapter、工具发现及 gateway/宿主连接。"
+      },
+      {
+        "name": "monica-output-format",
+        "description": "Format Monica operational reports and handoffs with readable Markdown, evidence links, and bounded live mentions."
+      },
+      {
+        "name": "monica-task-workflow",
+        "description": "Monica 代码与运行任务的交付流程：项目仓库、runtime 路径、验证与 PR/MR；按职责加载参考文件。"
+      },
+      {
+        "name": "monica-usage-ops",
+        "description": "Operate Monica issues, agents, Skills, runtimes, and release gates using current live state and existing permissions."
+      },
+      {
+        "name": "rez-usage",
+        "description": "Explain or troubleshoot open-source Rez resolution, package syntax, environments, and repository layout."
+      },
+      {
+        "name": "stagecut",
+        "description": "Record desktop, browser, and DCC-MCP application walkthroughs and render declarative JSON screenplays into verified VP9 WebM demo videos, PR demos, and annotated PNG screenshots with StageCut."
+      },
+      {
+        "name": "thm-usage",
+        "description": "在 Lightbox 环境中发现、执行或排查 THM 命令、动态插件与 tox 开发入口。"
+      },
+      {
+        "name": "vx-usage",
+        "description": "Use vx for repositories with vx.toml/.vx or explicit vx toolchain and version-management tasks."
+      },
+      {
+        "name": "工程实现原则",
+        "description": "处理代码实现或修复时，明确假设、保持简单、精准修改，并以可观察行为验证结果。"
+      },
+      {
+        "name": "monica-code-review"
+      },
+      {
+        "name": "monica-platform"
+      }
+    ],
+    "mcp": {
+      "managed": true,
+      "source": "agent.mcp_config",
+      "delivery": "$CODEX_HOME/config.toml",
+      "dir": "P:/monica/agents/a-a7020420eb91/mcp"
+    }
+  }
+}

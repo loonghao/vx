@@ -1,0 +1,24 @@
+{
+  "project_id": "d52ac76f-9e92-4140-aac9-b90677dc9638",
+  "project_title": "vx",
+  "project_description": "vx 项目",
+  "resources": [
+    {
+      "id": "e7be3a9b-ac2e-464e-89d5-46aa414040ab",
+      "resource_type": "github_repo",
+      "resource_ref": {
+        "url": "https://github.com/vx-org/vx.git"
+      }
+    },
+    {
+      "id": "a641f39a-1120-406c-916c-a1c187107435",
+      "resource_type": "local_directory",
+      "resource_ref": {
+        "label": "vx",
+        "daemon_id": "019eb6ca-30ca-7d19-8c23-4862bcfddd4a",
+        "local_path": "G:\\PycharmProjects\\github\\vx",
+        "execution_mode": "worktree"
+      }
+    }
+  ]
+}

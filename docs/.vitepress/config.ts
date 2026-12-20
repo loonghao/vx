@@ -1,11 +1,92 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import { defineConfig } from 'vitepress'
+
+const SITE_URL = 'https://vx-org.github.io/vx'
+const DOCS_ROOT = path.resolve(import.meta.dirname, '..')
 
 // Shared config
 const sharedConfig = {
   base: '/vx/',
+  sitemap: {
+    hostname: `${SITE_URL}/`,
+    transformItems(items) {
+      return items.filter(
+        (item) =>
+          !/^(?:CONVENTIONS\.html|(?:issues|fixes|research|rfcs)\/)/i.test(item.url)
+      )
+    },
+  },
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/vx/logo.svg' }],
+    ['meta', { property: 'og:site_name', content: 'vx — Universal Development Tool Manager' }],
+    ['meta', { property: 'og:type', content: 'website' }],
+    ['meta', { name: 'twitter:card', content: 'summary' }],
   ],
+  transformHead({ pageData }) {
+    const rawRel = pageData.relativePath.replace(/\.md$/, '')
+    const isZh = rawRel === 'zh/index' || rawRel.startsWith('zh/')
+    const enMdRel = isZh ? `${rawRel.replace(/^zh\//, '')}.md` : `${rawRel}.md`
+    const zhMdRel = isZh ? `${rawRel}.md` : `zh/${rawRel}.md`
+    const hasEn = fs.existsSync(path.join(DOCS_ROOT, enMdRel))
+    const hasZh = fs.existsSync(path.join(DOCS_ROOT, zhMdRel))
+
+    let cleanPath = rawRel.replace(/(^|\/)index$/, '$1')
+    if (cleanPath && !cleanPath.endsWith('/')) {
+      cleanPath = `${cleanPath}.html`
+    }
+    const canonicalUrl = `${SITE_URL}/${cleanPath}`
+    const enRel = isZh ? cleanPath.replace(/^zh\//, '') : cleanPath
+    const zhRel = isZh ? cleanPath : `zh/${cleanPath}`
+    const title = pageData.title ? `${pageData.title} | vx` : 'vx — Universal Development Tool Manager'
+    const description =
+      pageData.description ||
+      (isZh
+        ? '通用开发工具管理器：以一个 vx 前缀统一管理 166 个 Starlark Provider 运行时、vx.toml 项目环境与 MCP / AI Agent 工作流。'
+        : 'Universal Development Tool Manager: run 166 Starlark-defined runtimes, declarative vx.toml project environments, and MCP / AI agent workflows through one Rust CLI.')
+
+    const head = [
+      ['link', { rel: 'canonical', href: canonicalUrl }],
+      ['meta', { property: 'og:title', content: title }],
+      ['meta', { property: 'og:description', content: description }],
+      ['meta', { property: 'og:url', content: canonicalUrl }],
+      ['meta', { name: 'twitter:title', content: title }],
+      ['meta', { name: 'twitter:description', content: description }],
+    ]
+
+    if (hasEn) {
+      head.push(['link', { rel: 'alternate', hreflang: 'en', href: `${SITE_URL}/${enRel}` }])
+      head.push(['link', { rel: 'alternate', hreflang: 'x-default', href: `${SITE_URL}/${enRel}` }])
+    }
+    if (hasZh) {
+      head.push(['link', { rel: 'alternate', hreflang: 'zh-CN', href: `${SITE_URL}/${zhRel}` }])
+    }
+
+    if (rawRel === 'index' || rawRel === 'zh/index') {
+      head.push([
+        'script',
+        { type: 'application/ld+json' },
+        JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'SoftwareApplication',
+          name: 'vx',
+          applicationCategory: 'DeveloperApplication',
+          operatingSystem: 'Windows, macOS, Linux',
+          url: `${SITE_URL}/`,
+          codeRepository: 'https://github.com/vx-org/vx',
+          license: 'https://opensource.org/licenses/MIT',
+          description,
+          publisher: {
+            '@type': 'Organization',
+            name: 'vx-org',
+            url: 'https://github.com/vx-org',
+          },
+        }),
+      ])
+    }
+
+    return head
+  },
 }
 
 // English sidebar
@@ -26,6 +107,7 @@ const enSidebar = {
         { text: 'Direct Execution', link: '/guide/direct-execution' },
         { text: 'Version Management', link: '/guide/version-management' },
         { text: 'Configuration', link: '/guide/configuration' },
+        { text: 'Tool Pin Baseline', link: '/guide/tool-pin-baseline' },
         { text: 'Enhanced Scripts', link: '/guide/enhanced-scripts' },
         { text: 'Shell Integration', link: '/guide/shell-integration' }
       ]
@@ -201,6 +283,7 @@ const zhSidebar = {
         { text: '直接执行', link: '/zh/guide/direct-execution' },
         { text: '版本管理', link: '/zh/guide/version-management' },
         { text: '配置', link: '/zh/guide/configuration' },
+        { text: '工具版本 Pin 基线', link: '/zh/guide/tool-pin-baseline' },
         { text: '增强脚本系统', link: '/zh/guide/enhanced-scripts' },
         { text: 'Shell 集成', link: '/zh/guide/shell-integration' }
       ]
@@ -390,18 +473,19 @@ export default defineConfig({
               { text: '常见问题', link: '/zh/appendix/faq' },
               { text: '故障排除', link: '/zh/appendix/troubleshooting' },
               { text: '贡献指南', link: '/zh/advanced/contributing' },
-              { text: '更新日志', link: 'https://github.com/loonghao/vx/releases' }
+              { text: 'llms.txt', link: 'https://vx-org.github.io/vx/llms.txt' },
+              { text: '更新日志', link: 'https://github.com/vx-org/vx/releases' }
             ]
           }
         ],
         sidebar: zhSidebar,
         editLink: {
-          pattern: 'https://github.com/loonghao/vx/edit/main/docs/:path',
+          pattern: 'https://github.com/vx-org/vx/edit/main/docs/:path',
           text: '在 GitHub 上编辑此页'
         },
         footer: {
           message: '基于 MIT 许可证发布',
-          copyright: 'Copyright © 2024-present loonghao'
+          copyright: 'Copyright © 2024-present vx-org'
         },
         docFooter: {
           prev: '上一页',
@@ -437,7 +521,8 @@ export default defineConfig({
           { text: 'FAQ', link: '/appendix/faq' },
           { text: 'Troubleshooting', link: '/appendix/troubleshooting' },
           { text: 'Contributing', link: '/advanced/contributing' },
-          { text: 'Changelog', link: 'https://github.com/loonghao/vx/releases' }
+          { text: 'llms.txt', link: 'https://vx-org.github.io/vx/llms.txt' },
+          { text: 'Changelog', link: 'https://github.com/vx-org/vx/releases' }
         ]
       }
     ],
@@ -445,12 +530,12 @@ export default defineConfig({
     sidebar: enSidebar,
 
     socialLinks: [
-      { icon: 'github', link: 'https://github.com/loonghao/vx' }
+      { icon: 'github', link: 'https://github.com/vx-org/vx' }
     ],
 
     footer: {
       message: 'Released under the MIT License.',
-      copyright: 'Copyright © 2024-present loonghao'
+      copyright: 'Copyright © 2024-present vx-org'
     },
 
     search: {
@@ -458,7 +543,7 @@ export default defineConfig({
     },
 
     editLink: {
-      pattern: 'https://github.com/loonghao/vx/edit/main/docs/:path',
+      pattern: 'https://github.com/vx-org/vx/edit/main/docs/:path',
       text: 'Edit this page on GitHub'
     }
   }
