@@ -398,6 +398,25 @@ impl StarlarkProvider {
         self.execute_download_url(&ctx, version).await
     }
 
+    pub async fn download_descriptor_for_runtime(
+        &self,
+        version: &str,
+        runtime_name: Option<&str>,
+        platform: Option<&PlatformInfo>,
+    ) -> Result<Option<vx_runtime::manifest_runtime::DownloadDescriptor>> {
+        let mut ctx = ProviderContext::new(&self.meta.name, self.vx_home.clone())
+            .with_description(&self.meta.description)
+            .with_sandbox(self.sandbox.clone())
+            .with_version(version);
+        if let Some(platform) = platform {
+            ctx = ctx.with_platform(platform);
+        }
+        if let Some(name) = runtime_name {
+            ctx = ctx.with_runtime_name(name);
+        }
+        self.execute_download_descriptor(&ctx, version).await
+    }
+
     /// Call the `install_layout` function and resolve the returned descriptor
     pub async fn install_layout(&self, version: &str) -> Result<Option<InstallLayout>> {
         self.install_layout_for_runtime(version, None).await

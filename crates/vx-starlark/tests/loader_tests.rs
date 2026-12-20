@@ -162,7 +162,7 @@ fn test_available_modules_count() {
     // semver, platform, http, github, install, env,
     // layout, permissions, provider, provider_templates,
     // runtime, script_install, system_install, test, smart_detect
-    assert_eq!(modules.len(), 15, "Should have exactly 15 built-in modules");
+    assert_eq!(modules.len(), 16, "Should have exactly 16 built-in modules");
 }
 
 // ============================================================
