@@ -14,7 +14,7 @@ use anyhow::Result;
 use tracing::{debug, info, warn};
 use vx_system_pm::{PackageInstallSpec, PackageManagerRegistry};
 
-use crate::{InstallResult, Runtime, RuntimeContext, platform::Platform};
+use crate::{InstallResult, RuntimeContext, platform::Platform};
 
 use super::ManifestDrivenRuntime;
 use super::types::InstallStrategy;
@@ -61,6 +61,7 @@ impl ManifestDrivenRuntime {
 
                 if ctx.fs.exists(&install_path)
                     && self.layout_executable_exists(&install_path, &layout, ctx)
+                    && integrity_cache_is_valid(&install_path, &layout, ctx)
                 {
                     let exe_path = self.resolve_exe_path_from_layout(&install_path, &layout);
                     return Ok(InstallResult::already_installed(
@@ -81,6 +82,7 @@ impl ManifestDrivenRuntime {
                 ctx.installer
                     .download_with_layout(&url, &install_path, &layout_meta)
                     .await?;
+                write_integrity_receipt(&install_path, &layout, ctx)?;
 
                 let exe_path = self.resolve_exe_path_from_layout(&install_path, &layout);
                 return Ok(InstallResult::success(
@@ -92,9 +94,9 @@ impl ManifestDrivenRuntime {
         }
 
         // Try direct download URL
-        if let Some(url) = self.download_url(version, &platform).await? {
+        if let Some(descriptor) = self.download_descriptor(version, &platform).await? {
             return self
-                .install_via_direct_download(version, &url, &install_path, ctx)
+                .install_via_direct_download(version, &descriptor, &install_path, ctx)
                 .await;
         }
 
@@ -107,19 +109,25 @@ impl ManifestDrivenRuntime {
     async fn install_via_direct_download(
         &self,
         version: &str,
-        url: &str,
+        descriptor: &super::DownloadDescriptor,
         install_path: &std::path::Path,
         ctx: &RuntimeContext,
     ) -> Result<InstallResult> {
-        info!("Installing {} via direct download from {}", self.name, url);
+        info!(
+            "Installing {} via direct download from {}",
+            self.name, descriptor.url
+        );
 
         // Resolve install_layout once for strip_prefix / executable_paths hints
         let layout_hint = self.resolve_layout_hint(version).await;
 
         if ctx.fs.exists(install_path)
-            && layout_hint
-                .as_ref()
-                .is_none_or(|layout| self.layout_executable_exists(install_path, layout, ctx))
+            && layout_hint.as_ref().is_none_or(|layout| {
+                self.layout_executable_exists(install_path, layout, ctx)
+                    && integrity_cache_is_valid(install_path, layout, ctx)
+            })
+            && (descriptor.checksum_url.is_none()
+                || ctx.fs.exists(&install_path.join(".vx-integrity.json")))
         {
             let exe_path = if let Some(ref layout) = layout_hint {
                 self.resolve_exe_path_from_layout(install_path, layout)
@@ -137,12 +145,24 @@ impl ManifestDrivenRuntime {
         }
 
         // Build layout metadata for download_with_layout
-        let layout_meta = build_layout_meta(layout_hint.as_ref());
+        let mut layout_meta = build_layout_meta(layout_hint.as_ref());
+        if let Some(checksum_url) = &descriptor.checksum_url {
+            layout_meta.insert("checksum_url".to_string(), checksum_url.clone());
+        }
+        if let Some(index_url) = &descriptor.index_url {
+            layout_meta.insert("index_url".to_string(), index_url.clone());
+        }
         debug!("layout_meta for download_with_layout: {:?}", layout_meta);
 
-        ctx.installer
-            .download_with_layout(url, install_path, &layout_meta)
-            .await?;
+        if let Err(error) = ctx
+            .installer
+            .download_with_layout(&descriptor.url, install_path, &layout_meta)
+            .await
+        {
+            let _ = ctx.fs.remove_dir_all(install_path);
+            return Err(error);
+        }
+        write_integrity_receipt_from_descriptor(install_path, descriptor, ctx)?;
 
         let exe_path = if let Some(ref layout) = layout_hint {
             self.resolve_exe_path_from_layout(install_path, layout)
@@ -326,5 +346,57 @@ fn build_layout_meta(layout: Option<&serde_json::Value>) -> HashMap<String, Stri
     if let Some(dir) = layout.get("target_dir").and_then(|s| s.as_str()) {
         meta.insert("target_dir".to_string(), dir.to_string());
     }
+    if let Some(url) = layout.get("checksum_url").and_then(|s| s.as_str()) {
+        meta.insert("checksum_url".to_string(), url.to_string());
+    }
+    if let Some(url) = layout.get("index_url").and_then(|s| s.as_str()) {
+        meta.insert("index_url".to_string(), url.to_string());
+    }
     meta
+}
+
+fn integrity_cache_is_valid(
+    install_path: &std::path::Path,
+    layout: &serde_json::Value,
+    ctx: &RuntimeContext,
+) -> bool {
+    layout
+        .get("checksum_url")
+        .is_none_or(|_| ctx.fs.exists(&install_path.join(".vx-integrity.json")))
+}
+
+fn write_integrity_receipt(
+    install_path: &std::path::Path,
+    layout: &serde_json::Value,
+    ctx: &RuntimeContext,
+) -> Result<()> {
+    let Some(checksum_url) = layout.get("checksum_url").and_then(|s| s.as_str()) else {
+        return Ok(());
+    };
+    ctx.fs.write(
+        &install_path.join(".vx-integrity.json"),
+        &serde_json::json!({
+            "checksum_url": checksum_url,
+            "index_url": layout.get("index_url").and_then(|s| s.as_str()),
+        })
+        .to_string(),
+    )
+}
+
+fn write_integrity_receipt_from_descriptor(
+    install_path: &std::path::Path,
+    descriptor: &super::DownloadDescriptor,
+    ctx: &RuntimeContext,
+) -> Result<()> {
+    let Some(checksum_url) = descriptor.checksum_url.as_deref() else {
+        return Ok(());
+    };
+    ctx.fs.write(
+        &install_path.join(".vx-integrity.json"),
+        &serde_json::json!({
+            "checksum_url": checksum_url,
+            "index_url": descriptor.index_url,
+        })
+        .to_string(),
+    )
 }

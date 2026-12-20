@@ -5224,6 +5224,7 @@ dependencies = [
  "rstest",
  "serde_json",
  "sevenz-rust",
+ "sha2 0.11.0",
  "tar",
  "tempfile",
  "tokio",

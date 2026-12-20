@@ -4,6 +4,7 @@ use crate::http_client::RealHttpClient;
 use anyhow::Result;
 use async_trait::async_trait;
 use backon::{ExponentialBuilder, Retryable};
+use sha2::{Digest, Sha256};
 use std::path::Path;
 use std::time::Duration;
 use vx_runtime::Installer;
@@ -537,124 +538,7 @@ impl Installer for RealInstaller {
     }
 
     async fn download_and_extract(&self, url: &str, dest: &Path) -> Result<()> {
-        // Create temp file for download
-        let temp_dir = tempfile::tempdir()?;
-
-        // Extract archive name from URL, handling URL fragments (e.g., #.zip hint)
-        let url_without_fragment = url.split('#').next().unwrap_or(url);
-
-        // Download and detect filename in a single GET request (no separate HEAD).
-        let temp_download_path = temp_dir.path().join("download_temp");
-        let detected_filename = self
-            .download_and_detect_filename(url_without_fragment, &temp_download_path)
-            .await?;
-
-        let archive_name = detected_filename.unwrap_or_else(|| {
-            url_without_fragment
-                .split('/')
-                .next_back()
-                .unwrap_or("archive")
-                .split('?')
-                .next()
-                .unwrap_or("archive")
-                .to_string()
-        });
-
-        // Rename temp file to actual filename so extraction can detect format
-        let temp_path = temp_dir.path().join(&archive_name);
-        if temp_download_path != temp_path {
-            std::fs::rename(&temp_download_path, &temp_path)?;
-        }
-
-        // Check for extension hint in URL fragment
-        let extension_hint = url.split('#').nth(1);
-
-        // Check if it's an archive or a single executable
-        let archive_str = archive_name.to_lowercase();
-        let mut is_archive = archive_str.ends_with(".tar.gz")
-            || archive_str.ends_with(".tgz")
-            || archive_str.ends_with(".tar.xz")
-            || archive_str.ends_with(".tar.bz2")
-            || archive_str.ends_with(".tbz2")
-            || archive_str.ends_with(".tar.zst")
-            || archive_str.ends_with(".tzst")
-            || archive_str.ends_with(".zip")
-            || archive_str.ends_with(".7z")
-            // 7z Self-Extracting Archives (.7z.exe, .7z.sfx) must be treated as
-            // archives, not as single executables. PortableGit for Windows
-            // distributes as PortableGit-*.7z.exe which contains cmd/git.exe etc.
-            || archive_str.ends_with(".7z.exe")
-            || archive_str.ends_with(".7z.sfx")
-            || archive_str.ends_with(".msi")
-            || archive_str.ends_with(".pkg");
-
-        // Check extension hint from URL fragment
-        if !is_archive && let Some(hint) = extension_hint {
-            is_archive = hint.ends_with(".tar.gz")
-                || hint.ends_with(".tgz")
-                || hint.ends_with(".tar.xz")
-                || hint.ends_with(".zip")
-                || hint.ends_with(".7z");
-        }
-
-        // Check file magic bytes if still uncertain
-        if !is_archive && let Ok(mut file) = std::fs::File::open(&temp_path) {
-            use std::io::Read;
-            let mut magic = [0u8; 6];
-            if file.read_exact(&mut magic).is_ok() {
-                is_archive = (magic[0] == 0x50 && magic[1] == 0x4B)  // ZIP
-                        || (magic[0] == 0x1f && magic[1] == 0x8b) // GZIP (tar.gz)
-                        || (magic[0] == 0x37 && magic[1] == 0x7A && magic[2] == 0xBC
-                            && magic[3] == 0xAF && magic[4] == 0x27 && magic[5] == 0x1C);
-                // 7z
-            }
-        }
-
-        if is_archive {
-            // Extract archive with retry for transient failures.
-            // Large zip archives (e.g. Go 1.26.2 with 15 009 entries) can
-            // experience truncated extraction on Windows due to filesystem
-            // pressure. Retry with exponential backoff to recover.
-            let temp_path_owned = temp_path.clone();
-            let dest_owned = dest.to_path_buf();
-            let extract_op = || async { self.extract(&temp_path_owned, &dest_owned).await };
-            extract_op
-                .retry(
-                    ExponentialBuilder::default()
-                        .with_min_delay(Duration::from_secs(1))
-                        .with_max_delay(Duration::from_secs(10))
-                        .with_max_times(3)
-                        .with_jitter(),
-                )
-                .notify(|err: &anyhow::Error, dur: Duration| {
-                    tracing::warn!(
-                        error = %err,
-                        retry_in = ?dur,
-                        "Retrying archive extraction after transient error"
-                    );
-                })
-                .await?;
-        } else {
-            // Single executable file - place under bin/
-            let bin_dir = dest.join("bin");
-            std::fs::create_dir_all(&bin_dir)?;
-
-            // Preserve original filename (e.g., kubectl.exe, bun)
-            let exe_name = archive_name.to_string();
-            let dest_path = bin_dir.join(&exe_name);
-            std::fs::copy(&temp_path, &dest_path)?;
-
-            // Make executable on Unix
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                let mut perms = std::fs::metadata(&dest_path)?.permissions();
-                perms.set_mode(0o755);
-                std::fs::set_permissions(&dest_path, perms)?;
-            }
-        }
-
-        Ok(())
+        self.download_and_extract_verified(url, dest, None).await
     }
 
     async fn download_with_layout(
@@ -664,7 +548,12 @@ impl Installer for RealInstaller {
         metadata: &std::collections::HashMap<String, String>,
     ) -> Result<()> {
         // First download and extract
-        self.download_and_extract(url, dest).await?;
+        self.download_and_extract_verified(
+            url,
+            dest,
+            metadata.get("checksum_url").map(String::as_str),
+        )
+        .await?;
 
         // Debug: log metadata and dest contents
         tracing::info!("download_with_layout: dest = {}", dest.display());
@@ -1187,5 +1076,165 @@ fn find_executables_recursive(
                 find_executables_recursive(&path, results, depth + 1, max_depth);
             }
         }
+    }
+}
+
+impl RealInstaller {
+    async fn download_and_extract_verified(
+        &self,
+        url: &str,
+        dest: &Path,
+        checksum_url: Option<&str>,
+    ) -> Result<()> {
+        // Create temp file for download
+        let temp_dir = tempfile::tempdir()?;
+
+        // Extract archive name from URL, handling URL fragments (e.g., #.zip hint)
+        let url_without_fragment = url.split('#').next().unwrap_or(url);
+
+        // Download and detect filename in a single GET request (no separate HEAD).
+        let temp_download_path = temp_dir.path().join("download_temp");
+        let detected_filename = self
+            .download_and_detect_filename(url_without_fragment, &temp_download_path)
+            .await?;
+
+        let archive_name = detected_filename.unwrap_or_else(|| {
+            url_without_fragment
+                .split('/')
+                .next_back()
+                .unwrap_or("archive")
+                .split('?')
+                .next()
+                .unwrap_or("archive")
+                .to_string()
+        });
+
+        // Rename temp file to actual filename so extraction can detect format
+        let temp_path = temp_dir.path().join(&archive_name);
+        if temp_download_path != temp_path {
+            std::fs::rename(&temp_download_path, &temp_path)?;
+        }
+
+        if let Some(checksum_url) = checksum_url {
+            let expected = self
+                .http
+                .client
+                .get(checksum_url)
+                .send()
+                .await?
+                .error_for_status()?
+                .text()
+                .await?
+                .split_whitespace()
+                .next()
+                .unwrap_or("")
+                .to_ascii_lowercase();
+            if expected.len() != 64 || !expected.chars().all(|c| c.is_ascii_hexdigit()) {
+                anyhow::bail!("invalid SHA-256 checksum from {}", checksum_url);
+            }
+            let bytes = tokio::fs::read(&temp_path).await?;
+            let actual = Sha256::digest(bytes)
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect::<String>();
+            if actual != expected {
+                anyhow::bail!(
+                    "checksum mismatch for {}: expected {}, got {}",
+                    url,
+                    expected,
+                    actual
+                );
+            }
+        }
+
+        // Check for extension hint in URL fragment
+        let extension_hint = url.split('#').nth(1);
+
+        // Check if it's an archive or a single executable
+        let archive_str = archive_name.to_lowercase();
+        let mut is_archive = archive_str.ends_with(".tar.gz")
+            || archive_str.ends_with(".tgz")
+            || archive_str.ends_with(".tar.xz")
+            || archive_str.ends_with(".tar.bz2")
+            || archive_str.ends_with(".tbz2")
+            || archive_str.ends_with(".tar.zst")
+            || archive_str.ends_with(".tzst")
+            || archive_str.ends_with(".zip")
+            || archive_str.ends_with(".7z")
+            // 7z Self-Extracting Archives (.7z.exe, .7z.sfx) must be treated as
+            // archives, not as single executables. PortableGit for Windows
+            // distributes as PortableGit-*.7z.exe which contains cmd/git.exe etc.
+            || archive_str.ends_with(".7z.exe")
+            || archive_str.ends_with(".7z.sfx")
+            || archive_str.ends_with(".msi")
+            || archive_str.ends_with(".pkg");
+
+        // Check extension hint from URL fragment
+        if !is_archive && let Some(hint) = extension_hint {
+            is_archive = hint.ends_with(".tar.gz")
+                || hint.ends_with(".tgz")
+                || hint.ends_with(".tar.xz")
+                || hint.ends_with(".zip")
+                || hint.ends_with(".7z");
+        }
+
+        // Check file magic bytes if still uncertain
+        if !is_archive && let Ok(mut file) = std::fs::File::open(&temp_path) {
+            use std::io::Read;
+            let mut magic = [0u8; 6];
+            if file.read_exact(&mut magic).is_ok() {
+                is_archive = (magic[0] == 0x50 && magic[1] == 0x4B)  // ZIP
+                        || (magic[0] == 0x1f && magic[1] == 0x8b) // GZIP (tar.gz)
+                        || (magic[0] == 0x37 && magic[1] == 0x7A && magic[2] == 0xBC
+                            && magic[3] == 0xAF && magic[4] == 0x27 && magic[5] == 0x1C);
+                // 7z
+            }
+        }
+
+        if is_archive {
+            // Extract archive with retry for transient failures.
+            // Large zip archives (e.g. Go 1.26.2 with 15 009 entries) can
+            // experience truncated extraction on Windows due to filesystem
+            // pressure. Retry with exponential backoff to recover.
+            let temp_path_owned = temp_path.clone();
+            let dest_owned = dest.to_path_buf();
+            let extract_op = || async { self.extract(&temp_path_owned, &dest_owned).await };
+            extract_op
+                .retry(
+                    ExponentialBuilder::default()
+                        .with_min_delay(Duration::from_secs(1))
+                        .with_max_delay(Duration::from_secs(10))
+                        .with_max_times(3)
+                        .with_jitter(),
+                )
+                .notify(|err: &anyhow::Error, dur: Duration| {
+                    tracing::warn!(
+                        error = %err,
+                        retry_in = ?dur,
+                        "Retrying archive extraction after transient error"
+                    );
+                })
+                .await?;
+        } else {
+            // Single executable file - place under bin/
+            let bin_dir = dest.join("bin");
+            std::fs::create_dir_all(&bin_dir)?;
+
+            // Preserve original filename (e.g., kubectl.exe, bun)
+            let exe_name = archive_name.to_string();
+            let dest_path = bin_dir.join(&exe_name);
+            std::fs::copy(&temp_path, &dest_path)?;
+
+            // Make executable on Unix
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let mut perms = std::fs::metadata(&dest_path)?.permissions();
+                perms.set_mode(0o755);
+                std::fs::set_permissions(&dest_path, perms)?;
+            }
+        }
+
+        Ok(())
     }
 }

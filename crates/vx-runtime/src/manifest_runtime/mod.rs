@@ -279,6 +279,24 @@ pub type DownloadUrlFn = Arc<
         + Sync,
 >;
 
+/// Complete provider download information used by the install path.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct DownloadDescriptor {
+    pub url: String,
+    pub checksum_url: Option<String>,
+    pub index_url: Option<String>,
+}
+
+pub type DownloadDescriptorFn = Arc<
+    dyn Fn(
+            String,
+            crate::platform::Platform,
+        ) -> std::pin::Pin<
+            Box<dyn std::future::Future<Output = Result<Option<DownloadDescriptor>>> + Send>,
+        > + Send
+        + Sync,
+>;
+
 /// Type alias for an async `install_layout` function injected from Starlark providers.
 ///
 /// Returns a serialized JSON value describing the install layout, or `None`.
@@ -375,6 +393,7 @@ pub struct ManifestDrivenRuntime {
     pub fetch_versions_fn: Option<FetchVersionsFn>,
     /// Optional Starlark-driven `download_url` implementation.
     pub download_url_fn: Option<DownloadUrlFn>,
+    pub download_descriptor_fn: Option<DownloadDescriptorFn>,
     /// Optional Starlark-driven `install_layout` implementation.
     pub install_layout_fn: Option<InstallLayoutFn>,
     /// Optional Starlark-driven `deps(version)` implementation.
@@ -453,6 +472,7 @@ impl ManifestDrivenRuntime {
             mirrors: Vec::new(),
             fetch_versions_fn: None,
             download_url_fn: None,
+            download_descriptor_fn: None,
             install_layout_fn: None,
             deps_fn: None,
             version_info_fn: None,
@@ -650,6 +670,28 @@ impl ManifestDrivenRuntime {
     {
         self.download_url_fn = Some(Arc::new(f));
         self
+    }
+
+    pub fn with_download_descriptor_fn(mut self, f: DownloadDescriptorFn) -> Self {
+        self.download_descriptor_fn = Some(f);
+        self
+    }
+
+    pub(crate) async fn download_descriptor(
+        &self,
+        version: &str,
+        platform: &Platform,
+    ) -> Result<Option<DownloadDescriptor>> {
+        if let Some(ref f) = self.download_descriptor_fn {
+            return f(version.to_string(), platform.clone()).await;
+        }
+        Ok(self
+            .download_url(version, platform)
+            .await?
+            .map(|url| DownloadDescriptor {
+                url,
+                ..Default::default()
+            }))
     }
 
     /// Inject a Starlark-driven `deps(version)` implementation.
