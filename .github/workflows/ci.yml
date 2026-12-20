@@ -587,7 +587,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.head_ref || github.ref }}
+          # A pull request from a fork keeps the head branch in the fork. The
+          # default checkout repository is the base repository, so specifying
+          # only `github.head_ref` makes fork PRs fail before quality checks run.
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Download vx binary
         uses: actions/download-artifact@v8
