@@ -42,8 +42,8 @@ const sharedConfig = {
     const description =
       pageData.description ||
       (isZh
-        ? '通用开发工具管理器：以一个 vx 前缀统一管理 166 个 Starlark Provider 运行时、vx.toml 项目环境与 MCP / AI Agent 工作流。'
-        : 'Universal Development Tool Manager: run 166 Starlark-defined runtimes, declarative vx.toml project environments, and MCP / AI agent workflows through one Rust CLI.')
+        ? '通用开发工具管理器：以一个 vx 前缀统一管理 169 个 Starlark Provider 运行时、vx.toml 项目环境与 MCP / AI Agent 工作流。'
+        : 'Universal Development Tool Manager: run 169 Starlark-defined runtimes, declarative vx.toml project environments, and MCP / AI agent workflows through one Rust CLI.')
 
     const head = [
       ['link', { rel: 'canonical', href: canonicalUrl }],
@@ -109,7 +109,8 @@ const enSidebar = {
         { text: 'Configuration', link: '/guide/configuration' },
         { text: 'Tool Pin Baseline', link: '/guide/tool-pin-baseline' },
         { text: 'Enhanced Scripts', link: '/guide/enhanced-scripts' },
-        { text: 'Shell Integration', link: '/guide/shell-integration' }
+        { text: 'Shell Integration', link: '/guide/shell-integration' },
+        { text: 'DCC-MCP Ecosystem', link: '/guide/dcc-mcp' }
       ]
     },
     {
@@ -285,7 +286,8 @@ const zhSidebar = {
         { text: '配置', link: '/zh/guide/configuration' },
         { text: '工具版本 Pin 基线', link: '/zh/guide/tool-pin-baseline' },
         { text: '增强脚本系统', link: '/zh/guide/enhanced-scripts' },
-        { text: 'Shell 集成', link: '/zh/guide/shell-integration' }
+        { text: 'Shell 集成', link: '/zh/guide/shell-integration' },
+        { text: 'DCC-MCP 生态', link: '/zh/guide/dcc-mcp' }
       ]
     },
     {

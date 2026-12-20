@@ -1,12 +1,12 @@
 ---
 layout: home
 title: vx — Universal Development Tool Manager
-description: Run 166 Starlark-defined runtimes, declarative vx.toml project environments, and MCP / AI agent workflows through one transparent Rust CLI.
+description: Run 169 Starlark-defined runtimes, declarative vx.toml project environments, and MCP / AI agent workflows through one transparent Rust CLI.
 
 hero:
   name: vx
   text: Universal Development Tool Manager
-  tagline: One command to rule them all — zero manual PATH setup, declarative vx.toml environments, and 166 Starlark Providers
+  tagline: One command to rule them all — zero manual PATH setup, declarative vx.toml environments, and 169 Starlark Providers
   image:
     src: /logo.svg
     alt: vx
@@ -32,7 +32,7 @@ features:
     details: Replace npx and uvx in MCP configs with vx; supports --json, --output-format toon, and llms.txt.
   - title: Cross-Platform Rust Core
     details: Fast native binary for Windows, macOS, and Linux (x86_64 and aarch64).
-  - title: 166 Starlark Providers
+  - title: 169 Starlark Providers
     details: Declarative provider.star definitions let teams add custom runtimes without recompiling vx.
 ---
 
@@ -95,7 +95,7 @@ Use `vx` directly in MCP server definitions so agents do not stall on missing ru
 
 ## VX Organization Ecosystem
 
-- [`vx-org/vx`](https://github.com/vx-org/vx) — Core CLI, resolver, project environments, and 166 Starlark Providers
+- [`vx-org/vx`](https://github.com/vx-org/vx) — Core CLI, resolver, project environments, and 169 Starlark Providers
 - [`vx-org/rez-next`](https://github.com/vx-org/rez-next) — Rust implementation of common Rez workflows and `rez-next-runtime` SDK (pre-1.0, curated compatibility)
 - [`vx-org/vx-rez-adapter`](https://github.com/vx-org/vx-rez-adapter) — Rust bridge integrating VX with `rez-next-runtime`
 - [`vx-org/vx-rez-packages`](https://github.com/vx-org/vx-rez-packages) — Shared schema-v1 Rez bundle builder and release workflow
