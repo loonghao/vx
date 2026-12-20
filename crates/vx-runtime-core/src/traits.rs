@@ -211,9 +211,13 @@ pub trait Installer: Send + Sync {
         &self,
         url: &str,
         dest: &Path,
-        _metadata: &std::collections::HashMap<String, String>,
+        metadata: &std::collections::HashMap<String, String>,
     ) -> Result<()> {
-        // Default implementation
+        if !metadata.is_empty() {
+            anyhow::bail!(
+                "This installer does not support layout metadata or integrity verification"
+            );
+        }
         self.download_and_extract(url, dest).await?;
         Ok(())
     }

@@ -124,7 +124,7 @@ url = download_url(ctx, "0.29.1")
 }
 
 #[test]
-fn test_download_url_uses_github() {
+fn test_download_url_uses_gitlab_releases() {
     let mut a = Assert::new();
     a.dialect(&Dialect::Standard);
     a.is_true(&format!(
@@ -132,7 +132,25 @@ fn test_download_url_uses_github() {
 {}
 ctx = struct(platform = struct(os = "linux", arch = "x64", target = ""))
 url = download_url(ctx, "0.29.1")
-"github.com" in url
+"gitlab.com/bits-n-bites/buildcache/-/releases/v0.29.1/downloads/buildcache-linux.tar.gz" in url
+"#,
+        provider_star_prefix()
+    ));
+}
+
+#[test]
+fn test_download_url_linux_split_archives_from_032() {
+    let mut a = Assert::new();
+    a.dialect(&Dialect::Standard);
+    a.is_true(&format!(
+        r#"
+{}
+ctx64 = struct(platform = struct(os = "linux", arch = "x64", target = ""))
+ctxarm = struct(platform = struct(os = "linux", arch = "arm64", target = ""))
+url64 = download_url(ctx64, "0.33.2")
+urlarm = download_url(ctxarm, "0.33.2")
+url64.endswith("/v0.33.2/downloads/buildcache-linux-amd64.tar.gz") and
+urlarm.endswith("/v0.33.2/downloads/buildcache-linux-arm64.tar.gz")
 "#,
         provider_star_prefix()
     ));

@@ -20,6 +20,7 @@ pub mod builder;
 mod cache;
 mod execute;
 mod hooks;
+mod html_versions;
 mod store;
 pub mod types;
 pub mod version_cache;
@@ -305,6 +306,126 @@ impl StarlarkProvider {
         self.environment(version).await
     }
 
+    /// Resolve an optional Rez bundle activation request for one runtime.
+    pub async fn rez_bundle_for_runtime(
+        &self,
+        version: &str,
+        runtime_name: &str,
+    ) -> Result<Option<vx_runtime::RezBundleRequest>> {
+        let ctx = ProviderContext::new(&self.meta.name, self.vx_home.clone())
+            .with_description(&self.meta.description)
+            .with_sandbox(self.sandbox.clone())
+            .with_runtime_name(runtime_name)
+            .with_version(version);
+        let engine = StarlarkEngine::new();
+        let value = match engine.call_function(
+            &self.script_path,
+            &self.script_content,
+            "rez_bundle",
+            &ctx,
+            &[serde_json::json!(version)],
+        ) {
+            Ok(value) => value,
+            Err(Error::FunctionNotFound { .. }) => return Ok(None),
+            Err(error) => return Err(error),
+        };
+
+        if value.get("__type").and_then(|value| value.as_str()) != Some("rez_bundle_request") {
+            return Err(Error::EvalError(
+                "rez_bundle() must return a rez_bundle_request descriptor".to_string(),
+            ));
+        }
+        if !value
+            .get("enabled")
+            .and_then(|value| value.as_bool())
+            .unwrap_or(false)
+        {
+            return Ok(None);
+        }
+        if value
+            .get("asset")
+            .and_then(|asset| asset.get("supported"))
+            .and_then(|supported| supported.as_bool())
+            == Some(false)
+        {
+            let reason = value
+                .get("asset")
+                .and_then(|asset| asset.get("reason"))
+                .and_then(|reason| reason.as_str())
+                .unwrap_or("no official Rez bundle is available");
+            return Err(Error::EvalError(reason.to_string()));
+        }
+
+        let required_string = |field: &str| -> Result<String> {
+            value
+                .get(field)
+                .and_then(|value| value.as_str())
+                .filter(|value| !value.is_empty())
+                .map(str::to_string)
+                .ok_or_else(|| Error::MissingField(format!("rez_bundle.{field}")))
+        };
+        let requirements = value
+            .get("requirements")
+            .and_then(|value| value.as_array())
+            .ok_or_else(|| Error::MissingField("rez_bundle.requirements".to_string()))?
+            .iter()
+            .map(|requirement| {
+                requirement
+                    .as_str()
+                    .filter(|requirement| !requirement.is_empty())
+                    .map(str::to_string)
+                    .ok_or_else(|| {
+                        Error::EvalError(
+                            "rez_bundle.requirements must contain non-empty strings".to_string(),
+                        )
+                    })
+            })
+            .collect::<Result<Vec<_>>>()?;
+        let schema_version = value
+            .get("bundle_schema_version")
+            .and_then(|value| value.as_u64())
+            .ok_or_else(|| Error::MissingField("rez_bundle.bundle_schema_version".to_string()))?;
+        // The bundle platform and architecture live on the selected asset,
+        // because that is what the release index maps the host target onto.
+        let asset = value
+            .get("asset")
+            .ok_or_else(|| Error::MissingField("rez_bundle.asset".to_string()))?;
+        let asset_string = |field: &str| -> Result<String> {
+            asset
+                .get(field)
+                .and_then(|value| value.as_str())
+                .filter(|value| !value.is_empty())
+                .map(str::to_string)
+                .ok_or_else(|| Error::MissingField(format!("rez_bundle.asset.{field}")))
+        };
+        let mut request = vx_runtime::RezBundleRequest::new(
+            required_string("repository")?,
+            requirements,
+            asset_string("rez_platform")?,
+            asset_string("architecture")?,
+            required_string("program")?,
+        );
+        request.bundle_schema_version = schema_version;
+        if let Some(marker) = value
+            .get("required_package_path")
+            .and_then(|value| value.as_str())
+            .filter(|value| !value.is_empty())
+        {
+            request = request.with_required_package_path(marker);
+        }
+        request = request.with_integrity_urls(
+            asset
+                .get("checksum_url")
+                .and_then(|value| value.as_str())
+                .map(str::to_string),
+            asset
+                .get("index_url")
+                .and_then(|value| value.as_str())
+                .map(str::to_string),
+        );
+        Ok(Some(request))
+    }
+
     // -----------------------------------------------------------------------
     // RFC 0040: Toolchain Version Indirection
     // -----------------------------------------------------------------------
@@ -404,12 +525,38 @@ impl StarlarkProvider {
         runtime_name: Option<&str>,
         platform: Option<&PlatformInfo>,
     ) -> Result<Option<vx_runtime::manifest_runtime::DownloadDescriptor>> {
+        // Keep descriptor resolution on the same version-date recovery path as
+        // download_url(). python-build-standalone needs this date to construct
+        // its release asset URL on a cold version-cache install.
+        let mut version_date = self.lookup_version_date(version, runtime_name).await;
+        if version_date.is_none() {
+            let mut fetch_ctx = ProviderContext::new(&self.meta.name, self.vx_home.clone())
+                .with_description(&self.meta.description)
+                .with_sandbox(self.sandbox.clone());
+            if let Some(name) = runtime_name {
+                fetch_ctx = fetch_ctx.with_runtime_name(name);
+            }
+            if let Err(error) = self.execute_fetch_versions(&fetch_ctx).await {
+                debug!(
+                    provider = %self.meta.name,
+                    version = %version,
+                    error = %error,
+                    "fetch_versions failed during descriptor version-date recovery"
+                );
+            } else {
+                version_date = self.lookup_version_date(version, runtime_name).await;
+            }
+        }
+
         let mut ctx = ProviderContext::new(&self.meta.name, self.vx_home.clone())
             .with_description(&self.meta.description)
             .with_sandbox(self.sandbox.clone())
             .with_version(version);
         if let Some(platform) = platform {
             ctx = ctx.with_platform(platform);
+        }
+        if let Some(date) = version_date {
+            ctx = ctx.with_version_date(date);
         }
         if let Some(name) = runtime_name {
             ctx = ctx.with_runtime_name(name);
@@ -703,11 +850,11 @@ impl StarlarkProvider {
                 map.insert("os".to_string(), os_list);
                 map
             }),
-            package_alias: star_meta.package_alias.map(|(ecosystem, package)| {
+            package_alias: star_meta.package_alias.map(|alias| {
                 crate::provider::types::PackageAlias {
-                    ecosystem,
-                    package,
-                    executable: None,
+                    ecosystem: alias.ecosystem,
+                    package: alias.package,
+                    executable: alias.executable,
                 }
             }),
             package_prefixes: star_meta.package_prefixes,
