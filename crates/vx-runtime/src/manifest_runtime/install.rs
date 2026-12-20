@@ -126,8 +126,12 @@ impl ManifestDrivenRuntime {
                 self.layout_executable_exists(install_path, layout, ctx)
                     && integrity_cache_is_valid(install_path, layout, ctx)
             })
-            && (descriptor.checksum_url.is_none()
-                || ctx.fs.exists(&install_path.join(".vx-integrity.json")))
+            && integrity_receipt_matches(
+                install_path,
+                descriptor.checksum_url.as_deref(),
+                descriptor.index_url.as_deref(),
+                ctx,
+            )
         {
             let exe_path = if let Some(ref layout) = layout_hint {
                 self.resolve_exe_path_from_layout(install_path, layout)
@@ -360,9 +364,32 @@ fn integrity_cache_is_valid(
     layout: &serde_json::Value,
     ctx: &RuntimeContext,
 ) -> bool {
-    layout
-        .get("checksum_url")
-        .is_none_or(|_| ctx.fs.exists(&install_path.join(".vx-integrity.json")))
+    integrity_receipt_matches(
+        install_path,
+        layout.get("checksum_url").and_then(|s| s.as_str()),
+        layout.get("index_url").and_then(|s| s.as_str()),
+        ctx,
+    )
+}
+
+fn integrity_receipt_matches(
+    install_path: &std::path::Path,
+    checksum_url: Option<&str>,
+    index_url: Option<&str>,
+    ctx: &RuntimeContext,
+) -> bool {
+    let Some(checksum_url) = checksum_url else {
+        return true;
+    };
+    let receipt_path = install_path.join(".vx-integrity.json");
+    let Ok(receipt) = ctx.fs.read_to_string(&receipt_path) else {
+        return false;
+    };
+    let Ok(receipt) = serde_json::from_str::<serde_json::Value>(&receipt) else {
+        return false;
+    };
+    receipt.get("checksum_url").and_then(|value| value.as_str()) == Some(checksum_url)
+        && receipt.get("index_url").and_then(|value| value.as_str()) == index_url
 }
 
 fn write_integrity_receipt(

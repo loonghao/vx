@@ -69,18 +69,29 @@ fn context(base: &Path, installer: Arc<dyn Installer>) -> RuntimeContext {
     )
 }
 
-fn runtime() -> ManifestDrivenRuntime {
+fn runtime_with_urls(checksum_url: &str, index_url: &str) -> ManifestDrivenRuntime {
+    let checksum_url = checksum_url.to_string();
+    let index_url = index_url.to_string();
     ManifestDrivenRuntime::new("rez-test", "rez-test", ProviderSource::BuiltIn)
         .with_ecosystem(Ecosystem::Generic)
-        .with_download_descriptor_fn(Arc::new(|_, _| {
-            Box::pin(async {
+        .with_download_descriptor_fn(Arc::new(move |_, _| {
+            let checksum_url = checksum_url.clone();
+            let index_url = index_url.clone();
+            Box::pin(async move {
                 Ok(Some(DownloadDescriptor {
                     url: "https://assets.example.test/rez.tar.zst".into(),
-                    checksum_url: Some("https://assets.example.test/rez.tar.zst.sha256".into()),
-                    index_url: Some("https://assets.example.test/index.json".into()),
+                    checksum_url: Some(checksum_url),
+                    index_url: Some(index_url),
                 }))
             })
         }))
+}
+
+fn runtime() -> ManifestDrivenRuntime {
+    runtime_with_urls(
+        "https://assets.example.test/rez.tar.zst.sha256",
+        "https://assets.example.test/index.json",
+    )
 }
 
 #[tokio::test]
@@ -106,4 +117,19 @@ async fn failed_verified_install_does_not_leave_cache_directory() {
         !path.exists(),
         "failed integrity install must be cleaned up"
     );
+}
+
+#[tokio::test]
+async fn cache_receipt_must_match_current_integrity_sources() {
+    let temp = tempfile::tempdir().unwrap();
+    let first = runtime();
+    let first_ctx = context(temp.path(), Arc::new(RecordingInstaller));
+    first.install_impl("1.59.0", &first_ctx).await.unwrap();
+
+    let changed = runtime_with_urls(
+        "https://assets.example.test/changed.sha256",
+        "https://assets.example.test/index.json",
+    );
+    let second_ctx = context(temp.path(), Arc::new(FailingInstaller));
+    assert!(changed.install_impl("1.59.0", &second_ctx).await.is_err());
 }
