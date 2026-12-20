@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [0.9.41](https://github.com/vx-org/vx/compare/v0.9.40...v0.9.41) (2026-12-20)
+
+
+### Documentation
+
+* **geo:** fix README links/badges and add llms.txt, robots.txt, sitemap, and structured GEO metadata ([#1245](https://github.com/vx-org/vx/issues/1245)) ([0f3d2b0](https://github.com/vx-org/vx/commit/0f3d2b049388615bd5e2b56d1f005639813b7f2f))
+
 ## [0.9.40](https://github.com/vx-org/vx/compare/v0.9.39...v0.9.40) (2026-12-17)
 
 
