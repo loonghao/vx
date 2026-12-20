@@ -874,7 +874,7 @@ jobs:
             os: ubuntu-latest
             artifact: vx-linux-x64
             binary: vx
-            timeout_minutes: 60
+            timeout_minutes: 120
           - name: Windows-x86_64
             os: windows-latest
             artifact: vx-windows-x64
