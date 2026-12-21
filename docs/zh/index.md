@@ -1,12 +1,12 @@
 ---
 layout: home
 title: vx — 通用开发工具管理器
-description: 使用统一 Rust CLI 运行 166 个 Starlark Provider 工具链、声明式 vx.toml 项目环境与 MCP / AI Agent 工作流。
+description: 使用统一 Rust CLI 运行 169 个 Starlark Provider 工具链、声明式 vx.toml 项目环境与 MCP / AI Agent 工作流。
 
 hero:
   name: vx
   text: 通用开发工具管理器
-  tagline: 一个命令统管所有工具 —— 零手动 PATH 配置、声明式 vx.toml 环境与 166 个 Starlark Provider
+  tagline: 一个命令统管所有工具 —— 零手动 PATH 配置、声明式 vx.toml 环境与 169 个 Starlark Provider
   image:
     src: /logo.svg
     alt: vx
@@ -32,7 +32,7 @@ features:
     details: 在 MCP 配置中直接以 vx 启动 npx / uvx；内置 --json、--output-format toon 与 llms.txt。
   - title: 跨平台 Rust 核心
     details: 面向 Windows、macOS、Linux（x86_64 与 aarch64）的轻量原生二进制。
-  - title: 166 个 Starlark Provider
+  - title: 169 个 Starlark Provider
     details: 以声明式 provider.star 定义工具下载与运行规则，无需重新编译核心程序。
 ---
 
@@ -95,7 +95,7 @@ powershell -c "irm https://raw.githubusercontent.com/vx-org/vx/main/install.ps1 
 
 ## VX 组织生态
 
-- [`vx-org/vx`](https://github.com/vx-org/vx) — 核心 CLI、版本解析、`vx.toml` 项目环境与 166 个 Starlark Provider
+- [`vx-org/vx`](https://github.com/vx-org/vx) — 核心 CLI、版本解析、`vx.toml` 项目环境与 169 个 Starlark Provider
 - [`vx-org/rez-next`](https://github.com/vx-org/rez-next) — 常用 Rez 工作流的 Rust 实现与 `rez-next-runtime` SDK（1.0 前版本，按工作流精选兼容）
 - [`vx-org/vx-rez-adapter`](https://github.com/vx-org/vx-rez-adapter) — 连接 VX 与 `rez-next-runtime` 的 Rust 适配层
 - [`vx-org/vx-rez-packages`](https://github.com/vx-org/vx-rez-packages) — 共享 schema-v1 Rez 包构建器与原生发布工作流
